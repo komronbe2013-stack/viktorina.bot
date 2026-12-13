@@ -8,11 +8,10 @@ import docx
 import telebot
 from telebot import types
 
-# @BotFather dan olingan YANGI tokenni shu yerga qo'ying:
-TOKEN = "9195938457:AAHj0aBpeaWu2eGSmRHFN0ec48QYLmq5uFY"
+# @BotFather dan olingan tokenni shu yerga qo'ying:
+TOKEN = "BU_YERGA_BOT_TOKENINI_QO'YING"
 bot = telebot.TeleBot(TOKEN)
 
-# Render.com serveri botni o'chirib qo'ymasligi uchun kichik veb-server
 class PingHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -313,8 +312,8 @@ def fanni_boshlash(chat_id, fan_indeksi):
             f"✅ **{fan_nomi}** bo‘yicha 15 talik yakunlandi va ballaringiz saqlandi!\n"
             f"🏆 Umumiy kunlik statistika (1-, 2-, 3-o‘rinlar...) kechki soat **21:00 dan 22:00 gacha** e'lon qilinadi.",
             parse_mode="Markdown",
-reply_markup=asosiy_tugmalar(),
-)
+            reply_markup=asosiy_tugmalar(),
+        )
 if not majburiy_toxtatilgan:
 if fan_indeksi + 1 < len(FANLAR):
 keyingi_fan_kutish[chat_id] = fan_indeksi + 1
