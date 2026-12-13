@@ -8,8 +8,7 @@ import docx
 import telebot
 from telebot import types
 
-# @BotFather dan olingan tokenni shu yerga qo'ying:
-TOKEN = "9195938457:AAHj0aBpeaWu2eGSmRHFN0ec48QYLmq5uFY"
+TOKEN = "BU_YERGA_BOT_TOKENINI_QO'YING"
 bot = telebot.TeleBot(TOKEN)
 
 class PingHandler(BaseHTTPRequestHandler):
@@ -65,6 +64,14 @@ def asosiy_tugmalar():
     klaviatura.row(types.KeyboardButton("/start"), types.KeyboardButton("/stop"))
     klaviatura.row(types.KeyboardButton("/reyting"))
     return klaviatura
+
+def ha_yoq_tugmalari(keyingi_indeks):
+    tugmalar = types.InlineKeyboardMarkup()
+    tugmalar.row(
+        types.InlineKeyboardButton("✅ ha", callback_data=f"fan_ha_{keyingi_indeks}"),
+        types.InlineKeyboardButton("❌ yo'q", callback_data="fan_yoq"),
+    )
+    return tugmalar
 
 def worddan_savol_oqish(fayl_yoli):
     if not os.path.exists(fayl_yoli):
@@ -310,72 +317,80 @@ def fanni_boshlash(chat_id, fan_indeksi):
         bot.send_message(
             chat_id,
             f"✅ **{fan_nomi}** bo‘yicha 15 talik yakunlandi va ballaringiz saqlandi!\n"
-            f"🏆 Umumiy kunlik statistika (1-, 2-, 3-o‘rinlar...) kechki soat **21:00 dan 22:00 gacha** e'lon qilinadi.",
-            parse_mode="Markdown",
-            reply_markup=asosiy_tugmalar(),
-        )
-    if not majburiy_toxtatilgan:
-        if fan_indeksi + 1 < len(FANLAR):
-            keyingi_fan_kutish[chat_id] = fan_indeksi + 1
-            bot.send_message(
-                chat_id,
-                "keyingi fanga o'taymi, agar o'tish kerak bo'lsa ha deb yuboring agar o'tmasdan shu yerda to'xtamoqchi bo'lsangiz yo'q deb yozing",
-                reply_markup=asosiy_tugmalar(),
-            )
-        else:
-            bot.send_message(
-                chat_id,
-                "Barcha 3 ta fan bo'yicha testlar yakunlandi! Qayta boshlash uchun /start tugmasini bosing.",
-                reply_markup=asosiy_tugmalar(),
-            )
-
+f"🏆 Umumiy kunlik statistika (1-, 2-, 3-o‘rinlar...) kechki soat 21:00 dan 22:00 gacha e'lon qilinadi.",
+parse_mode="Markdown",
+reply_markup=asosiy_tugmalar(),
+)
+if not majburiy_toxtatilgan:
+if fan_indeksi + 1 < len(FANLAR):
+keyingi_indeks = fan_indeksi + 1
+keyingi_fan_kutish[chat_id] = keyingi_indeks
+bot.send_message(
+chat_id,
+"keyingi fanga o'taymi, agar o'tish kerak bo'lsa ha deb yuboring agar o'tmasdan shu yerda to'xtamoqchi bo'lsangiz yo'q deb yozing",
+reply_markup=ha_yoq_tugmalari(keyingi_indeks),
+)
+else:
+bot.send_message(
+chat_id,
+"Barcha 3 ta fan bo'yicha testlar yakunlandi! Qayta boshlash uchun /start tugmasini bosing.",
+reply_markup=asosiy_tugmalar(),
+)
+@bot.callback_query_handler(func=lambda call: call.data.startswith("fan_"))
+def tugma_orqali_otish(call):
+chat_id = call.message.chat.id
+bot.answer_callback_query(call.id)
+if call.data.startswith("fan_ha_"):
+keyingi_indeks = int(call.data.split("_")[2])
+keyingi_fan_kutish.pop(chat_id, None)
+bot.edit_message_reply_markup(chat_id, call.message.message_id, reply_markup=None)
+threading.Thread(target=fanni_boshlash, args=(chat_id, keyingi_indeks), daemon=True).start()
+elif call.data == "fan_yoq":
+keyingi_fan_kutish.pop(chat_id, None)
+bot.edit_message_reply_markup(chat_id, call.message.message_id, reply_markup=None)
+bot.send_message(
+chat_id,
+"Test shu yerda to'xtatildi. Qayta boshlash uchun /start tugmasini bosing.",
+reply_markup=asosiy_tugmalar(),
+)
 @bot.message_handler(func=lambda message: message.text and message.chat.id in keyingi_fan_kutish)
-def keyingi_fanga_otish(message):
-    chat_id = message.chat.id
-    javob = message.text.strip().lower()
-
-    if javob == "ha":
-        keyingi_indeks = keyingi_fan_kutish.pop(chat_id)
-        threading.Thread(target=fanni_boshlash, args=(chat_id, keyingi_indeks), daemon=True).start()
-    elif javob in ["yo'q", "yo‘q", "yoq"]:
-        keyingi_fan_kutish.pop(chat_id, None)
-        bot.send_message(
-            chat_id,
-            "Test shu yerda to'xtatildi. Qayta boshlash uchun /start tugmasini bosing.",
-            reply_markup=asosiy_tugmalar(),
-        )
-
+def matn_orqali_otish(message):
+chat_id = message.chat.id
+javob = message.text.strip().lower()
+if javob == "ha":
+keyingi_indeks = keyingi_fan_kutish.pop(chat_id)
+threading.Thread(target=fanni_boshlash, args=(chat_id, keyingi_indeks), daemon=True).start()
+elif javob in ["yo'q", "yo‘q", "yoq"]:
+keyingi_fan_kutish.pop(chat_id, None)
+bot.send_message(
+chat_id,
+"Test shu yerda to'xtatildi. Qayta boshlash uchun /start tugmasini bosing.",
+reply_markup=asosiy_tugmalar(),
+)
 @bot.poll_answer_handler()
 def javobni_qabul_qilish(poll_answer):
-    poll_id = poll_answer.poll_id
-    if poll_id not in poll_malumotlari:
-        return
-
-    malumot = poll_malumotlari[poll_id]
-    togri_javob = malumot["togri_javob"]
-
-    user = poll_answer.user
-    user_id = user.id
-    ism = user.first_name + (f" {user.last_name}" if user.last_name else "")
-
-    sana = bugungi_sana()
-    if sana not in kunlik_reyting:
-        kunlik_reyting[sana] = {}
-
-    if user_id not in kunlik_reyting[sana]:
-        kunlik_reyting[sana][user_id] = {"ism": ism, "ball": 0, "jami": 0}
-
-    kunlik_reyting[sana][user_id]["jami"] += 1
-    if poll_answer.option_ids and poll_answer.option_ids[0] == togri_javob:
-        kunlik_reyting[sana][user_id]["ball"] += 1
-        
-    if poll_id in javob_kutish:
-        javob_kutish[poll_id].set()
-
+poll_id = poll_answer.poll_id
+if poll_id not in poll_malumotlari:
+return
+malumot = poll_malumotlari[poll_id]
+togri_javob = malumot["togri_javob"]
+user = poll_answer.user
+user_id = user.id
+ism = user.first_name + (f" {user.last_name}" if user.last_name else "")
+sana = bugungi_sana()
+if sana not in kunlik_reyting:
+kunlik_reyting[sana] = {}
+if user_id not in kunlik_reyting[sana]:
+kunlik_reyting[sana][user_id] = {"ism": ism, "ball": 0, "jami": 0}
+kunlik_reyting[sana][user_id]["jami"] += 1
+if poll_answer.option_ids and poll_answer.option_ids[0] == togri_javob:
+kunlik_reyting[sana][user_id]["ball"] += 1
+if poll_id in javob_kutish:
+javob_kutish[poll_id].set()
 print("24/7 Bilimlar sinovi boti ishga tushdi...")
 while True:
-    try:
-        bot.polling(none_stop=True, interval=1, timeout=30)
-    except Exception as e:
-        print(f"Qayta ulanish: {e}")
-        time.sleep(5)
+try:
+bot.polling(none_stop=True, interval=1, timeout=30)
+except Exception as e:
+print(f"Qayta ulanish: {e}")
+time.sleep(5)
