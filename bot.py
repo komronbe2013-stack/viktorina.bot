@@ -9,7 +9,7 @@ import telebot
 from telebot import types
 
 # @BotFather dan olingan tokenni shu yerga qo'ying:
-TOKEN = "BU_YERGA_BOT_TOKENINI_QO'YING"
+TOKEN = "9195938457:AAHj0aBpeaWu2eGSmRHFN0ec48QYLmq5uFY"
 bot = telebot.TeleBot(TOKEN)
 
 class PingHandler(BaseHTTPRequestHandler):
