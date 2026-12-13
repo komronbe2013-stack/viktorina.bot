@@ -314,58 +314,68 @@ def fanni_boshlash(chat_id, fan_indeksi):
             parse_mode="Markdown",
             reply_markup=asosiy_tugmalar(),
         )
-if not majburiy_toxtatilgan:
-if fan_indeksi + 1 < len(FANLAR):
-keyingi_fan_kutish[chat_id] = fan_indeksi + 1
-bot.send_message(
-chat_id,
-"keyingi fanga o'taymi, agar o'tish kerak bo'lsa ha deb yuboring agar o'tmasdan shu yerda to'xtamoqchi bo'lsangiz yo'q deb yozing",
-reply_markup=asosiy_tugmalar(),
-)
-else:
-bot.send_message(
-chat_id,
-"Barcha 3 ta fan bo'yicha testlar yakunlandi! Qayta boshlash uchun /start tugmasini bosing.",
-reply_markup=asosiy_tugmalar(),
-)
+    if not majburiy_toxtatilgan:
+        if fan_indeksi + 1 < len(FANLAR):
+            keyingi_fan_kutish[chat_id] = fan_indeksi + 1
+            bot.send_message(
+                chat_id,
+                "keyingi fanga o'taymi, agar o'tish kerak bo'lsa ha deb yuboring agar o'tmasdan shu yerda to'xtamoqchi bo'lsangiz yo'q deb yozing",
+                reply_markup=asosiy_tugmalar(),
+            )
+        else:
+            bot.send_message(
+                chat_id,
+                "Barcha 3 ta fan bo'yicha testlar yakunlandi! Qayta boshlash uchun /start tugmasini bosing.",
+                reply_markup=asosiy_tugmalar(),
+            )
+
 @bot.message_handler(func=lambda message: message.text and message.chat.id in keyingi_fan_kutish)
 def keyingi_fanga_otish(message):
-chat_id = message.chat.id
-javob = message.text.strip().lower()
-if javob == "ha":
-keyingi_indeks = keyingi_fan_kutish.pop(chat_id)
-threading.Thread(target=fanni_boshlash, args=(chat_id, keyingi_indeks), daemon=True).start()
-elif javob in ["yo'q", "yo‘q", "yoq"]:
-keyingi_fan_kutish.pop(chat_id, None)
-bot.send_message(
-chat_id,
-"Test shu yerda to'xtatildi. Qayta boshlash uchun /start tugmasini bosing.",
-reply_markup=asosiy_tugmalar(),
-)
+    chat_id = message.chat.id
+    javob = message.text.strip().lower()
+
+    if javob == "ha":
+        keyingi_indeks = keyingi_fan_kutish.pop(chat_id)
+        threading.Thread(target=fanni_boshlash, args=(chat_id, keyingi_indeks), daemon=True).start()
+    elif javob in ["yo'q", "yo‘q", "yoq"]:
+        keyingi_fan_kutish.pop(chat_id, None)
+        bot.send_message(
+            chat_id,
+            "Test shu yerda to'xtatildi. Qayta boshlash uchun /start tugmasini bosing.",
+            reply_markup=asosiy_tugmalar(),
+        )
+
 @bot.poll_answer_handler()
 def javobni_qabul_qilish(poll_answer):
-poll_id = poll_answer.poll_id
-if poll_id not in poll_malumotlari:
-return
-malumot = poll_malumotlari[poll_id]
-togri_javob = malumot["togri_javob"]
-user = poll_answer.user
-user_id = user.id
-ism = user.first_name + (f" {user.last_name}" if user.last_name else "")
-sana = bugungi_sana()
-if sana not in kunlik_reyting:
-kunlik_reyting[sana] = {}
-if user_id not in kunlik_reyting[sana]:
-kunlik_reyting[sana][user_id] = {"ism": ism, "ball": 0, "jami": 0}
-kunlik_reyting[sana][user_id]["jami"] += 1
-if poll_answer.option_ids and poll_answer.option_ids[0] == togri_javob:
-kunlik_reyting[sana][user_id]["ball"] += 1
-if poll_id in javob_kutish:
-javob_kutish[poll_id].set()
+    poll_id = poll_answer.poll_id
+    if poll_id not in poll_malumotlari:
+        return
+
+    malumot = poll_malumotlari[poll_id]
+    togri_javob = malumot["togri_javob"]
+
+    user = poll_answer.user
+    user_id = user.id
+    ism = user.first_name + (f" {user.last_name}" if user.last_name else "")
+
+    sana = bugungi_sana()
+    if sana not in kunlik_reyting:
+        kunlik_reyting[sana] = {}
+
+    if user_id not in kunlik_reyting[sana]:
+        kunlik_reyting[sana][user_id] = {"ism": ism, "ball": 0, "jami": 0}
+
+    kunlik_reyting[sana][user_id]["jami"] += 1
+    if poll_answer.option_ids and poll_answer.option_ids[0] == togri_javob:
+        kunlik_reyting[sana][user_id]["ball"] += 1
+        
+    if poll_id in javob_kutish:
+        javob_kutish[poll_id].set()
+
 print("24/7 Bilimlar sinovi boti ishga tushdi...")
 while True:
-try:
-bot.polling(none_stop=True, interval=1, timeout=30)
-except Exception as e:
-print(f"Qayta ulanish: {e}")
-time.sleep(5)
+    try:
+        bot.polling(none_stop=True, interval=1, timeout=30)
+    except Exception as e:
+        print(f"Qayta ulanish: {e}")
+        time.sleep(5)
