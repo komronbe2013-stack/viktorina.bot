@@ -16,6 +16,9 @@ class PingHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"OK")
+    def do_HEAD(self):
+        self.send_response(200)
+        self.end_headers()
     def log_message(self, format, *args):
         pass
 
@@ -245,9 +248,10 @@ def javobni_qabul_qilish(poll_answer):
         javob_kutish[p_id].set()
 
 print("Bot ishga tushdi...")
+bot.remove_webhook()
 while True:
     try:
-        bot.polling(none_stop=True, interval=1, timeout=30)
+        bot.infinity_polling(timeout=20, long_polling_timeout=10)
     except Exception as e:
-        print(f"Xato: {e}")
+        print(f"Qayta ulanish: {e}")
         time.sleep(5)
